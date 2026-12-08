@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from .models import Offer
@@ -14,6 +14,12 @@ EPIC_FREE_GAMES_URL = (
 STEAM_SEARCH_URL = "https://store.steampowered.com/search/results/"
 STEAM_APP_DETAILS_URL = "https://store.steampowered.com/api/appdetails"
 _APP_ID_PATTERN = re.compile(r"/apps/([0-9]+)/")
+_IMAGE_HOSTS = {
+    "cdn1.epicgames.com",
+    "cdn2.unrealengine.com",
+    "shared.akamai.steamstatic.com",
+    "shared.cloudflare.steamstatic.com",
+}
 
 
 class ProviderError(RuntimeError):
@@ -50,6 +56,36 @@ def _parse_datetime(value: Any) -> datetime:
 
 def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
+
+
+def _safe_image_url(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return None
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in _IMAGE_HOSTS
+        or parsed.username
+        or parsed.password
+    ):
+        return None
+    return value
+
+
+def _epic_image_url(game: dict[str, Any]) -> str | None:
+    images = game.get("keyImages")
+    if not isinstance(images, list):
+        return None
+    for preferred_type in ("OfferImageWide", "OfferImageTall", "Thumbnail"):
+        for image in images:
+            if isinstance(image, dict) and image.get("type") == preferred_type:
+                safe_url = _safe_image_url(image.get("url"))
+                if safe_url:
+                    return safe_url
+    return None
 
 
 def _epic_product_slug(game: dict[str, Any]) -> str | None:
@@ -146,6 +182,7 @@ def parse_epic_offers(
                 url=f"https://store.epicgames.com/p/{slug}",
                 starts_at=starts_at,
                 ends_at=ends_at,
+                image_url=_epic_image_url(game),
             )
         )
     return offers
@@ -221,6 +258,7 @@ def parse_steam_app_offer(
         url=f"https://store.steampowered.com/app/{app_id}/",
         starts_at=current_time.astimezone(timezone.utc),
         ends_at=None,
+        image_url=_safe_image_url(data.get("header_image")),
     )
 
 

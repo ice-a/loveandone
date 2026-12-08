@@ -11,6 +11,13 @@ class PagesWorkflowTests(unittest.TestCase):
         page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         self.assertIn('<base href="./">', page)
         self.assertIn('new URL("data/offers.json", document.baseURI)', page)
+        self.assertIn("prefers-reduced-motion: reduce", page)
+        self.assertIn(":focus-visible", page)
+        self.assertIn('aria-label="按商店筛选"', page)
+        self.assertIn("prefers-color-scheme: dark", page)
+        self.assertNotIn('type="password"', page.lower())
+        self.assertNotIn("BARK_TOKEN", page)
+        self.assertNotIn("open.feishu.cn", page)
         self.assertEqual(
             urljoin("https://ice-a.github.io/loveandone/", "data/offers.json"),
             "https://ice-a.github.io/loveandone/data/offers.json",
@@ -21,7 +28,9 @@ class PagesWorkflowTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn('cron: "17 * * * *"', workflow)
+        self.assertIn("BARK_TOKENS: ${{ secrets.BARK_TOKENS }}", workflow)
         self.assertIn("BARK_TOKEN: ${{ secrets.BARK_TOKEN }}", workflow)
+        self.assertIn("FEISHU_WEBHOOKS: ${{ secrets.FEISHU_WEBHOOKS }}", workflow)
         self.assertNotIn("BARK_TOKEN: ${{ vars.", workflow)
 
 
