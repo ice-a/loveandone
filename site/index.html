@@ -4,37 +4,434 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base href="./">
-  <meta name="theme-color" content="#0d1117">
-  <title>喜+1 · 限时免费游戏</title>
+  <meta name="theme-color" content="#f5f5f7">
+  <meta name="description" content="查看 Epic Games Store 与 Steam 的限时免费游戏提醒。">
+  <title>喜加一 — 限时免费游戏</title>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
-    body { margin: 0; }
-    main { max-width: 760px; margin: 0 auto; padding: 2rem 1rem 4rem; }
-    h1 { margin-bottom: .35rem; }
-    .muted, time { color: #8b949e; }
-    .notice { margin: 1.25rem 0; padding: .8rem 1rem; border: 1px solid #30363d; border-radius: 8px; }
-    .error { border-color: #9e3a3a; color: #ffb4a9; }
-    .offer { margin: 1rem 0; padding: 1rem; background: #161b22; border: 1px solid #30363d; border-radius: 10px; }
-    .offer h2 { margin: .4rem 0; font-size: 1.2rem; }
-    .platform { color: #79c0ff; font-size: .9rem; }
-    a { color: #58a6ff; }
-    .claim { display: inline-block; margin-top: .75rem; }
+    :root {
+      color-scheme: light dark;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --page: #f5f5f7;
+      --surface: #ffffff;
+      --text: #1d1d1f;
+      --secondary: #6e6e73;
+      --tertiary: #86868b;
+      --line: rgba(0, 0, 0, .08);
+      --accent: #06c;
+      --accent-soft: #e8f2ff;
+      --success: #248a3d;
+      --danger: #b42318;
+      --shadow: 0 8px 30px rgba(0, 0, 0, .055);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #101013;
+        --surface: #1c1c1e;
+        --text: #f5f5f7;
+        --secondary: #a1a1a6;
+        --tertiary: #8e8e93;
+        --line: rgba(255, 255, 255, .1);
+        --accent: #5da8ff;
+        --accent-soft: #182b42;
+        --success: #5bd174;
+        --danger: #ff6961;
+        --shadow: 0 8px 30px rgba(0, 0, 0, .2);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); }
+    a { color: inherit; }
+    button { font: inherit; }
+    .page { width: min(100% - 40px, 1040px); margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 64px;
+      border-bottom: 1px solid var(--line);
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -.02em;
+      text-decoration: none;
+    }
+    .mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .top-note { color: var(--secondary); font-size: 13px; }
+    .hero { padding: clamp(42px, 8vw, 82px) 0 44px; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .01em;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    h1 {
+      max-width: 760px;
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 7vw, 68px);
+      font-weight: 700;
+      letter-spacing: -.055em;
+      line-height: 1.04;
+    }
+    .hero-copy {
+      max-width: 610px;
+      margin: 0;
+      color: var(--secondary);
+      font-size: clamp(16px, 2.2vw, 19px);
+      line-height: 1.55;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      margin-top: 24px;
+      color: var(--tertiary);
+      font-size: 13px;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      vertical-align: 1px;
+    }
+    .status-error { color: var(--danger); }
+    .offers-section { padding: 28px 0 72px; border-top: 1px solid var(--line); }
+    .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.035em; }
+    .filters {
+      display: inline-flex;
+      gap: 3px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+    }
+    .filter {
+      min-height: 34px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--secondary);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 550;
+    }
+    .filter[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .artwork {
+      position: relative;
+      display: grid;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      place-items: center;
+      background: linear-gradient(135deg, #dceaff, #f3e7ff 52%, #d7f4ed);
+    }
+    .artwork img { width: 100%; height: 100%; object-fit: cover; }
+    .artwork-fallback {
+      color: #34445a;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -.05em;
+    }
+    .offer-label {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, .55);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .88);
+      color: #1d1d1f;
+      font-size: 11px;
+      font-weight: 700;
+      backdrop-filter: blur(12px);
+    }
+    .card-body { padding: 17px 17px 18px; }
+    .platform {
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .01em;
+    }
+    .card h3 {
+      min-height: 50px;
+      margin: 7px 0 13px;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.025em;
+      line-height: 1.42;
+    }
+    .expiry { min-height: 36px; margin: 0; color: var(--secondary); font-size: 12px; line-height: 1.5; }
+    .claim-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14px;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .claim-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .empty, .error {
+      grid-column: 1 / -1;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--secondary);
+      line-height: 1.5;
+    }
+    .error { border-color: color-mix(in srgb, var(--danger) 32%, var(--line)); color: var(--danger); }
+    footer {
+      padding: 20px 0 32px;
+      border-top: 1px solid var(--line);
+      color: var(--tertiary);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+      .card-body { padding: 14px; }
+      .card h3 { font-size: 15px; }
+    }
+    @media (max-width: 520px) {
+      .page { width: min(100% - 28px, 1040px); }
+      .topbar { min-height: 56px; }
+      .top-note { max-width: 135px; text-align: right; }
+      .hero { padding: 43px 0 34px; }
+      .section-heading { align-items: flex-start; }
+      .grid { grid-template-columns: 1fr; gap: 14px; }
+      .card { display: grid; grid-template-columns: 37% minmax(0, 1fr); }
+      .artwork { height: 100%; min-height: 180px; aspect-ratio: auto; }
+      .offer-label { top: 8px; left: 8px; padding: 5px 8px; font-size: 10px; }
+      .card-body { padding: 16px 14px; }
+      .card h3 { min-height: 0; margin-bottom: 11px; }
+      .expiry { min-height: 0; }
+      .claim-link { margin-top: 12px; font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>喜+1</h1>
-    <p class="muted">Epic Games Store 与 Steam 的限时免费领取提醒。领取需前往商店手动完成。</p>
-    <p id="status" class="notice" role="status">正在加载公开促销数据…</p>
-    <section id="offers" aria-label="当前促销"></section>
-    <section id="errors" aria-live="polite"></section>
-    <p class="muted">页面仅展示公开商店信息；不包含账号凭据或 Bark token。</p>
-  </main>
+  <div class="page">
+    <header class="topbar">
+      <a class="wordmark" href="./" aria-label="喜加一首页">
+        <span class="mark" aria-hidden="true">+</span>
+        <span>喜加一</span>
+      </a>
+      <span class="top-note">Epic Games Store · Steam</span>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>限时免费提醒</div>
+        <h1 id="page-title">好游戏，<br>刚好免费。</h1>
+        <p class="hero-copy">整理 Epic 与 Steam 正在限时免费的游戏。看到喜欢的作品，打开商店手动领取，收入你的游戏库。</p>
+        <div class="status-row">
+          <span id="status" role="status" aria-live="polite">正在读取最新活动…</span>
+          <span id="updated"></span>
+        </div>
+        <div id="errors" aria-live="polite"></div>
+      </section>
+
+      <section class="offers-section" aria-labelledby="offers-title">
+        <div class="section-heading">
+          <h2 id="offers-title">正在免费领取</h2>
+          <div class="filters" role="group" aria-label="按商店筛选">
+            <button class="filter" type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button class="filter" type="button" data-filter="Epic" aria-pressed="false">Epic</button>
+            <button class="filter" type="button" data-filter="Steam" aria-pressed="false">Steam</button>
+          </div>
+        </div>
+        <div id="offers" class="grid" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer>
+      活动与价格以商店页面为准，限时免费项目需要手动领取。此静态页面只展示公开促销信息；不收集账号凭据，也不包含 Bark 或飞书 Webhook。
+    </footer>
+  </div>
   <script>
     const status = document.querySelector("#status");
-    const offers = document.querySelector("#offers");
-    const errors = document.querySelector("#errors");
-    const formatDate = value => value ? new Date(value).toLocaleString() : "截止时间未知，请查看商店";
+    const updated = document.querySelector("#updated");
+    const offersRoot = document.querySelector("#offers");
+    const errorsRoot = document.querySelector("#errors");
+    const filters = document.querySelectorAll("[data-filter]");
+    const imageHosts = new Set([
+      "cdn1.epicgames.com",
+      "cdn2.unrealengine.com",
+      "shared.akamai.steamstatic.com",
+      "shared.cloudflare.steamstatic.com"
+    ]);
+    let allOffers = [];
+    let activeFilter = "all";
+
+    const formatDate = value => {
+      if (!value) return "截止时间请查看商店";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "截止时间请查看商店" : date.toLocaleString("zh-CN");
+    };
+
+    const makeMessage = (className, text) => {
+      const message = document.createElement("p");
+      message.className = className;
+      message.textContent = text;
+      return message;
+    };
+
+    function renderOffers() {
+      offersRoot.replaceChildren();
+      const visibleOffers = activeFilter === "all"
+        ? allOffers
+        : allOffers.filter(offer => offer.platform === activeFilter);
+
+      if (visibleOffers.length === 0) {
+        offersRoot.append(makeMessage(
+          "empty",
+          allOffers.length === 0
+            ? "目前没有发现符合条件的限时免费活动。"
+            : "这个商店暂时没有可展示的活动。"
+        ));
+        return;
+      }
+
+      for (const offer of visibleOffers) {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const artwork = document.createElement("div");
+        artwork.className = "artwork";
+        const fallback = document.createElement("span");
+        fallback.className = "artwork-fallback";
+        fallback.textContent = offer.platform;
+        artwork.append(fallback);
+
+        if (offer.image_url) {
+          try {
+            const imageUrl = new URL(offer.image_url);
+            if (imageUrl.protocol === "https:" && imageHosts.has(imageUrl.hostname)) {
+              const image = document.createElement("img");
+              image.src = imageUrl.href;
+              image.alt = "";
+              image.loading = "lazy";
+              image.decoding = "async";
+              image.addEventListener("load", () => fallback.remove(), { once: true });
+              image.addEventListener("error", () => image.remove(), { once: true });
+              artwork.prepend(image);
+            }
+          } catch {
+            // Ignore malformed remote artwork and keep the platform placeholder.
+          }
+        }
+
+        const label = document.createElement("span");
+        label.className = "offer-label";
+        label.textContent = "限时免费";
+        artwork.append(label);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        const platform = document.createElement("div");
+        platform.className = "platform";
+        platform.textContent = offer.platform === "Epic" ? "EPIC GAMES STORE" : "STEAM";
+        const title = document.createElement("h3");
+        title.textContent = offer.title;
+        const expiry = document.createElement("p");
+        expiry.className = "expiry";
+        expiry.textContent = offer.ends_at
+          ? `领取截止 ${formatDate(offer.ends_at)}`
+          : "限时免费 · 截止时间请查看商店";
+        const link = document.createElement("a");
+        link.className = "claim-link";
+        try {
+          const storeUrl = new URL(offer.url);
+          const expectedHost = offer.platform === "Epic"
+            ? "store.epicgames.com"
+            : "store.steampowered.com";
+          if (storeUrl.protocol === "https:" && storeUrl.hostname === expectedHost) {
+            link.href = storeUrl.href;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "前往商店手动领取 ↗";
+          } else {
+            link.textContent = "商店链接暂不可用";
+          }
+        } catch {
+          link.textContent = "商店链接暂不可用";
+        }
+
+        body.append(platform, title, expiry, link);
+        card.append(artwork, body);
+        offersRoot.append(card);
+      }
+    }
+
+    filters.forEach(button => {
+      button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter;
+        filters.forEach(item => {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+        renderOffers();
+      });
+    });
 
     fetch(new URL("data/offers.json", document.baseURI), { cache: "no-store" })
       .then(response => {
@@ -42,50 +439,22 @@
         return response.json();
       })
       .then(snapshot => {
-        if (!snapshot.generated_at) {
-          status.textContent = "尚无监控快照；请先运行 GitHub Actions 工作流。";
+        allOffers = Array.isArray(snapshot.offers) ? snapshot.offers : [];
+        if (snapshot.generated_at) {
+          status.textContent = `${allOffers.length} 个当前活动`;
+          updated.textContent = `更新于 ${formatDate(snapshot.generated_at)}`;
         } else {
-          status.textContent = `最近更新：${formatDate(snapshot.generated_at)} · ${snapshot.offers.length} 个活动`;
+          status.textContent = "监控快照尚未生成";
         }
-
-        for (const offer of snapshot.offers) {
-          const article = document.createElement("article");
-          article.className = "offer";
-          const platform = document.createElement("span");
-          platform.className = "platform";
-          platform.textContent = offer.platform;
-          const title = document.createElement("h2");
-          title.textContent = offer.title;
-          const expiry = document.createElement("p");
-          expiry.textContent = `活动时间：${formatDate(offer.starts_at)} — ${formatDate(offer.ends_at)}`;
-          const link = document.createElement("a");
-          link.className = "claim";
-          link.href = offer.url;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = "打开商店手动领取";
-          article.append(platform, title, expiry, link);
-          offers.append(article);
+        for (const error of Array.isArray(snapshot.errors) ? snapshot.errors : []) {
+          errorsRoot.append(makeMessage("error", error));
         }
-
-        if (snapshot.offers.length === 0 && snapshot.generated_at) {
-          const empty = document.createElement("p");
-          empty.className = "muted";
-          empty.textContent = snapshot.errors.length
-            ? "当前没有可确认的活动；部分数据源发生错误。"
-            : "当前没有符合条件的限时免费活动。";
-          offers.append(empty);
-        }
-        for (const message of snapshot.errors) {
-          const item = document.createElement("p");
-          item.className = "notice error";
-          item.textContent = message;
-          errors.append(item);
-        }
+        renderOffers();
       })
       .catch(error => {
-        status.className = "notice error";
-        status.textContent = `无法读取促销快照：${error.message}`;
+        status.classList.add("status-error");
+        status.textContent = `暂时无法读取活动数据（${error.message}）。`;
+        offersRoot.append(makeMessage("error", "请稍后再试，或查看 GitHub Actions 的运行状态。"));
       });
   </script>
 </body>

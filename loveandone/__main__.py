@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .export import write_snapshot
 from .monitor import Provider, check_once
-from .notifier import BarkNotifier
+from .notifier import build_delivery_targets
 from .providers import fetch_epic_offers, fetch_steam_offers
 from .storage import OfferStore
 
@@ -42,16 +42,16 @@ def main() -> int:
     if args.interval < 900:
         parser.error("--interval must be at least 900 seconds")
 
-    token = os.environ.get("BARK_TOKEN", "").strip()
-    if not token:
-        parser.error("set BARK_TOKEN in the environment before running")
-    try:
-        notifier = BarkNotifier(
-            token,
-            os.environ.get("BARK_SERVER_URL", "https://api.day.app"),
+    targets, configuration_errors = build_delivery_targets(
+        bark_tokens=os.environ.get("BARK_TOKENS"),
+        legacy_bark_token=os.environ.get("BARK_TOKEN"),
+        feishu_webhooks=os.environ.get("FEISHU_WEBHOOKS"),
+        bark_server_url=os.environ.get("BARK_SERVER_URL", "https://api.day.app"),
+    )
+    if not targets:
+        parser.error(
+            "configure BARK_TOKENS, legacy BARK_TOKEN, and/or FEISHU_WEBHOOKS"
         )
-    except ValueError as exc:
-        parser.error(str(exc))
 
     language = os.environ.get("STORE_LANGUAGE", "english")
     providers = [
@@ -69,7 +69,7 @@ def main() -> int:
     store = OfferStore(Path(args.state))
 
     while True:
-        result = check_once(providers, store, notifier.notify)
+        result = check_once(providers, store, targets, configuration_errors)
         if args.output_json:
             write_snapshot(args.output_json, result)
             print(f"公开促销快照已写入：{args.output_json}")

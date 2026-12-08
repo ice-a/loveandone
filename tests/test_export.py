@@ -18,6 +18,7 @@ class SnapshotTests(unittest.TestCase):
             url="https://store.epicgames.com/p/game",
             starts_at=datetime(2026, 12, 8, tzinfo=timezone.utc),
             ends_at=datetime(2026, 12, 10, tzinfo=timezone.utc),
+            image_url="https://cdn1.epicgames.com/game/cover.jpg",
         )
         self.generated_at = datetime(2026, 12, 8, 18, tzinfo=timezone.utc)
 
@@ -28,6 +29,10 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot["generated_at"], "2026-12-08T18:00:00+00:00")
         self.assertEqual(snapshot["offers"][0]["claim_mode"], "manual")
         self.assertEqual(snapshot["offers"][0]["url"], self.offer.url)
+        self.assertEqual(
+            snapshot["offers"][0]["image_url"],
+            "https://cdn1.epicgames.com/game/cover.jpg",
+        )
         self.assertEqual(snapshot["errors"], ["Steam: offline"])
         self.assertNotIn("token", json.dumps(snapshot).lower())
         self.assertNotIn("cookie", json.dumps(snapshot).lower())

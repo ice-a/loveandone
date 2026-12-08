@@ -20,6 +20,7 @@ def build_snapshot(
                 "offer_id": offer.offer_id,
                 "title": offer.title,
                 "url": offer.url,
+                "image_url": offer.image_url,
                 "starts_at": offer.starts_at.isoformat(),
                 "ends_at": offer.ends_at.isoformat() if offer.ends_at else None,
                 "claim_mode": "manual",

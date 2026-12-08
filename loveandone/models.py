@@ -10,6 +10,7 @@ class Offer:
     url: str
     starts_at: datetime
     ends_at: datetime | None
+    image_url: str | None = None
 
     @property
     def key(self) -> str:
