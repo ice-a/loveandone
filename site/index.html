@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="./">
+  <meta name="theme-color" content="#0d1117">
+  <title>喜+1 · 限时免费游戏</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+    h1 { margin-bottom: .35rem; }
+    .muted, time { color: #8b949e; }
+    .notice { margin: 1.25rem 0; padding: .8rem 1rem; border: 1px solid #30363d; border-radius: 8px; }
+    .error { border-color: #9e3a3a; color: #ffb4a9; }
+    .offer { margin: 1rem 0; padding: 1rem; background: #161b22; border: 1px solid #30363d; border-radius: 10px; }
+    .offer h2 { margin: .4rem 0; font-size: 1.2rem; }
+    .platform { color: #79c0ff; font-size: .9rem; }
+    a { color: #58a6ff; }
+    .claim { display: inline-block; margin-top: .75rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>喜+1</h1>
+    <p class="muted">Epic Games Store 与 Steam 的限时免费领取提醒。领取需前往商店手动完成。</p>
+    <p id="status" class="notice" role="status">正在加载公开促销数据…</p>
+    <section id="offers" aria-label="当前促销"></section>
+    <section id="errors" aria-live="polite"></section>
+    <p class="muted">页面仅展示公开商店信息；不包含账号凭据或 Bark token。</p>
+  </main>
+  <script>
+    const status = document.querySelector("#status");
+    const offers = document.querySelector("#offers");
+    const errors = document.querySelector("#errors");
+    const formatDate = value => value ? new Date(value).toLocaleString() : "截止时间未知，请查看商店";
+
+    fetch(new URL("data/offers.json", document.baseURI), { cache: "no-store" })
+      .then(response => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then(snapshot => {
+        if (!snapshot.generated_at) {
+          status.textContent = "尚无监控快照；请先运行 GitHub Actions 工作流。";
+        } else {
+          status.textContent = `最近更新：${formatDate(snapshot.generated_at)} · ${snapshot.offers.length} 个活动`;
+        }
+
+        for (const offer of snapshot.offers) {
+          const article = document.createElement("article");
+          article.className = "offer";
+          const platform = document.createElement("span");
+          platform.className = "platform";
+          platform.textContent = offer.platform;
+          const title = document.createElement("h2");
+          title.textContent = offer.title;
+          const expiry = document.createElement("p");
+          expiry.textContent = `活动时间：${formatDate(offer.starts_at)} — ${formatDate(offer.ends_at)}`;
+          const link = document.createElement("a");
+          link.className = "claim";
+          link.href = offer.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "打开商店手动领取";
+          article.append(platform, title, expiry, link);
+          offers.append(article);
+        }
+
+        if (snapshot.offers.length === 0 && snapshot.generated_at) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = snapshot.errors.length
+            ? "当前没有可确认的活动；部分数据源发生错误。"
+            : "当前没有符合条件的限时免费活动。";
+          offers.append(empty);
+        }
+        for (const message of snapshot.errors) {
+          const item = document.createElement("p");
+          item.className = "notice error";
+          item.textContent = message;
+          errors.append(item);
+        }
+      })
+      .catch(error => {
+        status.className = "notice error";
+        status.textContent = `无法读取促销快照：${error.message}`;
+      });
+  </script>
+</body>
+</html>
